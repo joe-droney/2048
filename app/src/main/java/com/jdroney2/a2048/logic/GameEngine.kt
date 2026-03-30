@@ -19,7 +19,37 @@ object GameEngine {
         spawnTile(board)
         return GameState(board = board, bestScore = bestScore)
     }
-
+    /**
+     * DEV TOOL — "THE END" button.
+     * Injects a board that is exactly one swipe away from producing a 2048 tile.
+     * Two 1024 tiles sit at row 0, columns 2 and 3 (merge left or right to win).
+     * Remaining cells are filled with non-mergeable values so the board isn't trivially
+     * solved any other way. Score and bestScore are preserved.
+     */
+    fun injectPreWinState(current: GameState): GameState {
+        // Layout (0 = empty, values are tile values):
+        //  1024 | 1024 |  2  |  4
+        //     8 |   16 |  32 |  64
+        //     2 |    4 |   8 |  16
+        //     4 |    2 |   4 |   2
+        val layout = arrayOf(
+            arrayOf(1024, 1024, 2, 4),
+            arrayOf(8, 16, 32, 64),
+            arrayOf(2, 4, 8, 16),
+            arrayOf(4, 2, 4, 2)
+        )
+        val board: Board = Array(4) { r ->
+            Array(4) { c ->
+                Tile(value = layout[r][c], id = nextTileId++)
+            }
+        }
+        return current.copy(
+            board = board,
+            isGameOver = false,
+            hasWon = false,
+            keepPlaying = false
+        )
+    }
     private fun emptyBoard(): Board =
         Array(SIZE) { Array<Tile?>(SIZE) { null } }
 

@@ -67,7 +67,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onKeepPlaying() {
         updateState(_gameState.value.copy(hasWon = false, keepPlaying = true))
     }
-
+    /** DEV: inject a board one move away from winning. */
+    fun onTheEnd() {
+        val injected = GameEngine.injectPreWinState(_gameState.value)
+        updateState(injected)
+    }
     // ── Internal ──────────────────────────────────────────────────────────────
 
     private fun updateState(state: GameState) {

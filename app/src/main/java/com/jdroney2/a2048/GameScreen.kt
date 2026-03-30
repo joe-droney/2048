@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,7 +31,6 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
     val state by vm.gameState.collectAsStateWithLifecycle()
     val colors = LocalAppColors.current
 
-    // One swipe per finger-down/up. Once a direction fires, ignore rest of drag.
     var dragStart by remember { mutableStateOf(Offset.Zero) }
     var swipeFiredThisDrag by remember { mutableStateOf(false) }
 
@@ -38,17 +38,19 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .pointerInput(Unit) {
+            .pointerInput(state.isGameOver) {          // re-register when gameOver changes
                 detectDragGestures(
                     onDragStart = { offset ->
                         dragStart = offset
-                        swipeFiredThisDrag = false      // reset for new finger-down
+                        swipeFiredThisDrag = false
                     },
                     onDragEnd = { swipeFiredThisDrag = false },
                     onDragCancel = { swipeFiredThisDrag = false },
                     onDrag = { change, _ ->
                         change.consume()
-                        if (swipeFiredThisDrag) return@detectDragGestures  // already fired
+                        // Hard block — no gestures accepted after game over
+                        if (state.isGameOver) return@detectDragGestures
+                        if (swipeFiredThisDrag) return@detectDragGestures
 
                         val delta = change.position - dragStart
                         val threshold = 36f
@@ -60,7 +62,7 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
                                 if (delta.y > 0) Direction.DOWN else Direction.UP
                             }
                             vm.onSwipe(dir)
-                            swipeFiredThisDrag = true   // lock until finger lifts
+                            swipeFiredThisDrag = true
                         }
                     }
                 )
@@ -69,12 +71,55 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
         val isLandscape = maxWidth > maxHeight
 
         if (isLandscape) {
-            LandscapeLayout(vm, state.score, state.bestScore) { boardSize ->
-                GameBoard(board = state.board, boardSize = boardSize)
+            LandscapeLayout(vm, state.score, state.bestScore, state.isGameOver) { boardSize ->
+                GameBoardWithOverlay(
+                    board = state.board,
+                    boardSize = boardSize,
+                    isGameOver = state.isGameOver
+                )
             }
         } else {
-            PortraitLayout(vm, state.score, state.bestScore) { boardSize ->
-                GameBoard(board = state.board, boardSize = boardSize)
+            PortraitLayout(vm, state.score, state.bestScore, state.isGameOver) { boardSize ->
+                GameBoardWithOverlay(
+                    board = state.board,
+                    boardSize = boardSize,
+                    isGameOver = state.isGameOver
+                )
+            }
+        }
+    }
+}
+
+// ── Board with game-over dim overlay ──────────────────────────────────────────
+
+@Composable
+fun GameBoardWithOverlay(
+    board: com.jdroney2.a2048.model.Board,
+    boardSize: Dp,
+    isGameOver: Boolean
+) {
+    Box(contentAlignment = Alignment.Center) {
+        GameBoard(
+            board = board,
+            boardSize = boardSize,
+            modifier = if (isGameOver) Modifier.alpha(0.4f) else Modifier
+        )
+        if (isGameOver) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Game Over",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF776E65)
+                )
+                Text(
+                    text = "Tap NEW GAME to play again",
+                    fontSize = 13.sp,
+                    color = Color(0xFF776E65)
+                )
             }
         }
     }
@@ -87,6 +132,7 @@ fun BoxWithConstraintsScope.PortraitLayout(
     vm: GameViewModel,
     score: Int,
     bestScore: Int,
+    isGameOver: Boolean,
     board: @Composable (Dp) -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -99,7 +145,6 @@ fun BoxWithConstraintsScope.PortraitLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Title
         Text(
             text = "2048",
             fontSize = 72.sp,
@@ -111,7 +156,6 @@ fun BoxWithConstraintsScope.PortraitLayout(
                 .padding(top = 52.dp)
         )
 
-        // Score + Best
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxWidth()
@@ -120,10 +164,8 @@ fun BoxWithConstraintsScope.PortraitLayout(
             ScorePill(label = "BEST", value = bestScore, modifier = Modifier.weight(1f))
         }
 
-        // Board
         board(boardSize)
 
-        // Buttons
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -131,9 +173,22 @@ fun BoxWithConstraintsScope.PortraitLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            PillButton(text = "THE END", filled = false, onClick = { /* TODO */ })
-            PillButton(text = "SETTINGS", filled = false, onClick = { /* TODO */ })
-            PillButton(text = "NEW GAME", filled = true, onClick = { vm.onNewGame() })
+            PillButton(
+                text = "THE END",
+                filled = false,
+                enabled = !isGameOver,
+                onClick = { vm.onTheEnd() }
+            )
+            PillButton(
+                text = "SETTINGS",
+                filled = false,
+                onClick = { /* TODO */ }
+            )
+            PillButton(
+                text = "NEW GAME",
+                filled = true,
+                onClick = { vm.onNewGame() }
+            )
         }
     }
 }
@@ -145,6 +200,7 @@ fun BoxWithConstraintsScope.LandscapeLayout(
     vm: GameViewModel,
     score: Int,
     bestScore: Int,
+    isGameOver: Boolean,
     board: @Composable (Dp) -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -190,9 +246,22 @@ fun BoxWithConstraintsScope.LandscapeLayout(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
             ) {
-                PillButton(text = "THE END", filled = false, onClick = { /* TODO */ })
-                PillButton(text = "SETTINGS", filled = false, onClick = { /* TODO */ })
-                PillButton(text = "NEW GAME", filled = true, onClick = { vm.onNewGame() })
+                PillButton(
+                    text = "THE END",
+                    filled = false,
+                    enabled = !isGameOver,
+                    onClick = { vm.onTheEnd() }
+                )
+                PillButton(
+                    text = "SETTINGS",
+                    filled = false,
+                    onClick = { /* TODO */ }
+                )
+                PillButton(
+                    text = "NEW GAME",
+                    filled = true,
+                    onClick = { vm.onNewGame() }
+                )
             }
         }
     }
@@ -231,16 +300,19 @@ fun ScorePill(label: String, value: Int, modifier: Modifier = Modifier) {
 fun PillButton(
     text: String,
     filled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ) {
     val colors = LocalAppColors.current
     val shape = RoundedCornerShape(50)
+    val alpha = if (enabled) 1f else 0.38f
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .width(200.dp)
             .height(48.dp)
+            .alpha(alpha)
             .then(
                 if (filled)
                     Modifier.background(colors.buttonFilled, shape)
@@ -249,7 +321,7 @@ fun PillButton(
                         .background(Color.Transparent, shape)
                         .border(1.5.dp, colors.buttonOutline, shape)
             )
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
     ) {
         Text(
             text = text,
