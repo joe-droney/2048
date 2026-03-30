@@ -46,27 +46,22 @@ fun WinOverlay(
         label = "textPulse"
     )
 
-    // All 4 animations fire simultaneously on first composition
     LaunchedEffect(Unit) {
         launch {
-            overlayAlpha.animateTo(1f,
-                tween(350, easing = LinearEasing))
+            overlayAlpha.animateTo(1f, tween(350, easing = LinearEasing))
         }
         launch {
-            trophyScale.animateTo(1f,
-                spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+            trophyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
         }
         launch {
-            trophyOffsetY.animateTo(0f,
-                tween(550, easing = EaseOutQuart))
+            trophyOffsetY.animateTo(0f, tween(550, easing = EaseOutQuart))
         }
         launch {
-            trophyRotation.animateTo(0f,
-                tween(600, easing = EaseOutBack))
+            trophyRotation.animateTo(0f, tween(600, easing = EaseOutBack))
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .alpha(overlayAlpha.value)
@@ -77,61 +72,113 @@ fun WinOverlay(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(horizontal = 32.dp)
-        ) {
-            // Trophy — scale + offsetY + rotate applied together
-            Box(
-                modifier = Modifier
-                    .size(200.dp)
-                    .scale(trophyScale.value)
-                    .offset(y = trophyOffsetY.value.dp)
-                    .rotate(trophyRotation.value)
+        val isLandscape = maxWidth > maxHeight
+
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.padding(32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(32.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.goldtrophy),
-                    contentDescription = "Trophy",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize()
-                )
+                // Trophy — Left side in landscape
+                Box(
+                    modifier = Modifier
+                        .size(180.dp)
+                        .scale(trophyScale.value)
+                        .offset(y = trophyOffsetY.value.dp)
+                        .rotate(trophyRotation.value)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.goldtrophy),
+                        contentDescription = "Trophy",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "You Win!",
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.scale(textScale)
+                    )
+
+                    Text(
+                        text = "Score: $score",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.88f)
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        WinButton("KEEP PLAYING", filled = false, width = 180, onClick = onKeepPlaying)
+                        WinButton("NEW GAME",     filled = true,  width = 180, onClick = onNewGame)
+                    }
+                }
             }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(horizontal = 32.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(200.dp)
+                        .scale(trophyScale.value)
+                        .offset(y = trophyOffsetY.value.dp)
+                        .rotate(trophyRotation.value)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.goldtrophy),
+                        contentDescription = "Trophy",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(4.dp))
 
-            Text(
-                text = "You Win!",
-                fontSize = 54.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.scale(textScale)
-            )
+                Text(
+                    text = "You Win!",
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.scale(textScale)
+                )
 
-            Text(
-                text = "Score: $score",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.88f),
-                textAlign = TextAlign.Center
-            )
+                Text(
+                    text = "Score: $score",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center
+                )
 
-            Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
-            WinButton("KEEP PLAYING", filled = false, onClick = onKeepPlaying)
-            WinButton("NEW GAME",     filled = true,  onClick = onNewGame)
+                WinButton("KEEP PLAYING", filled = false, onClick = onKeepPlaying)
+                WinButton("NEW GAME",     filled = true,  onClick = onNewGame)
+            }
         }
     }
 }
 
 @Composable
-fun WinButton(text: String, filled: Boolean, onClick: () -> Unit) {
+fun WinButton(text: String, filled: Boolean, width: Int = 220, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .width(220.dp)
+            .width(width.dp)
             .height(50.dp)
             .background(
                 if (filled) Color.White else Color.White.copy(alpha = 0.22f),

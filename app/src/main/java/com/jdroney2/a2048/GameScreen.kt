@@ -33,6 +33,7 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
 
     var dragStart by remember { mutableStateOf(Offset.Zero) }
     var swipeFiredThisDrag by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     // Outer Box: game UI + win overlay as siblings
     Box(modifier = Modifier.fillMaxSize()) {
@@ -71,11 +72,11 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
                 }
         ) {
             if (maxWidth > maxHeight) {
-                LandscapeLayout(vm, state.score, state.bestScore, state.isGameOver) { size ->
+                LandscapeLayout(vm, state.score, state.bestScore, state.isGameOver, { showSettings = true }) { size ->
                     GameBoardWithOverlay(state.board, size, state.isGameOver)
                 }
             } else {
-                PortraitLayout(vm, state.score, state.bestScore, state.isGameOver) { size ->
+                PortraitLayout(vm, state.score, state.bestScore, state.isGameOver, { showSettings = true }) { size ->
                     GameBoardWithOverlay(state.board, size, state.isGameOver)
                 }
             }
@@ -88,6 +89,11 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
                 onKeepPlaying = { vm.onKeepPlaying() },
                 onNewGame    = { vm.onNewGame() }
             )
+        }
+
+        // ── Settings overlay layer ────────────────────────────────────────────
+        if (showSettings) {
+            SettingsOverlay(onDismiss = { showSettings = false })
         }
     }
 }
@@ -135,6 +141,7 @@ fun BoxWithConstraintsScope.PortraitLayout(
     score: Int,
     bestScore: Int,
     isGameOver: Boolean,
+    onSettingsClick: () -> Unit,
     board: @Composable (Dp) -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -172,7 +179,7 @@ fun BoxWithConstraintsScope.PortraitLayout(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
-            PillButton("SETTINGS", filled = false) { /* TODO */ }
+            PillButton("SETTINGS", filled = false, onClick = onSettingsClick)
             PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
         }
     }
@@ -186,6 +193,7 @@ fun BoxWithConstraintsScope.LandscapeLayout(
     score: Int,
     bestScore: Int,
     isGameOver: Boolean,
+    onSettingsClick: () -> Unit,
     board: @Composable (Dp) -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -221,7 +229,7 @@ fun BoxWithConstraintsScope.LandscapeLayout(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             ) {
                 PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
-                PillButton("SETTINGS", filled = false) { /* TODO */ }
+                PillButton("SETTINGS", filled = false, onClick = onSettingsClick)
                 PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
             }
         }
