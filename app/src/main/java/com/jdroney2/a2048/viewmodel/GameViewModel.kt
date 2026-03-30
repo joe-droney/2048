@@ -1,50 +1,79 @@
 package com.jdroney2.a2048.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.jdroney2.a2048.logic.GameEngine
 import com.jdroney2.a2048.model.Direction
 import com.jdroney2.a2048.model.GameState
-import com.jdroney2.a2048.model.deepCopy
+import com.jdroney2.a2048.GameRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class GameViewModel : ViewModel() {
+class GameViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _gameState = MutableStateFlow(GameEngine.newGame())
+    private val repository = GameRepository(application)
+
+    private val _gameState = MutableStateFlow(
+        repository.loadGameState() ?: GameEngine.newGame(repository.loadBestScore())
+    )
     val gameState: StateFlow<GameState> = _gameState.asStateFlow()
 
-    // Undo stack — stores previous states (max 1 deep for now, easy to extend)
     private val undoStack = ArrayDeque<GameState>()
     private val MAX_UNDO = 1
+
+    // ── Swipe ─────────────────────────────────────────────────────────────────
 
     fun onSwipe(direction: Direction) {
         val current = _gameState.value
         if (current.isGameOver) return
         if (current.hasWon && !current.keepPlaying) return
 
-        val newState = GameEngine.applyMove(current, direction) ?: return
+        val newState = GameEngine.applyMove(current, direction) ?: return  // no-op move
 
-        // Push current to undo stack before applying
         undoStack.addLast(current)
         if (undoStack.size > MAX_UNDO) undoStack.removeFirst()
 
-        _gameState.value = newState
+        updateState(newState)
     }
+
+    // ── Undo ──────────────────────────────────────────────────────────────────
 
     fun onUndo() {
         if (undoStack.isEmpty()) return
-        _gameState.value = undoStack.removeLast()
-    }
-
-    fun onNewGame() {
-        undoStack.clear()
-        _gameState.value = GameEngine.newGame(bestScore = _gameState.value.bestScore)
-    }
-
-    fun onKeepPlaying() {
-        _gameState.value = _gameState.value.copy(hasWon = false, keepPlaying = true)
+        updateState(undoStack.removeLast())
     }
 
     fun canUndo(): Boolean = undoStack.isNotEmpty()
+
+    // ── New Game — resets board + score immediately, keeps best score ──────────
+
+    fun onNewGame() {
+        undoStack.clear()
+        val bestScore = _gameState.value.bestScore
+        // Update StateFlow synchronously on main thread → UI redraws this frame
+        _gameState.value = GameEngine.newGame(bestScore = bestScore)
+        // Persist off main thread
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.clearGameState()
+        }
+    }
+
+    // ── Keep playing after win ────────────────────────────────────────────────
+
+    fun onKeepPlaying() {
+        updateState(_gameState.value.copy(hasWon = false, keepPlaying = true))
+    }
+
+    // ── Internal ──────────────────────────────────────────────────────────────
+
+    private fun updateState(state: GameState) {
+        _gameState.value = state          // synchronous — UI updates this frame
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveGameState(state)
+        }
+    }
 }
