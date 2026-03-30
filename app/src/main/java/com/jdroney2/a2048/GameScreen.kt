@@ -34,63 +34,65 @@ fun GameScreen(vm: GameViewModel = viewModel()) {
     var dragStart by remember { mutableStateOf(Offset.Zero) }
     var swipeFiredThisDrag by remember { mutableStateOf(false) }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .pointerInput(state.isGameOver) {          // re-register when gameOver changes
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        dragStart = offset
-                        swipeFiredThisDrag = false
-                    },
-                    onDragEnd = { swipeFiredThisDrag = false },
-                    onDragCancel = { swipeFiredThisDrag = false },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        // Hard block — no gestures accepted after game over
-                        if (state.isGameOver) return@detectDragGestures
-                        if (swipeFiredThisDrag) return@detectDragGestures
+    // Outer Box: game UI + win overlay as siblings
+    Box(modifier = Modifier.fillMaxSize()) {
 
-                        val delta = change.position - dragStart
-                        val threshold = 36f
+        // ── Game UI layer ─────────────────────────────────────────────────────
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .pointerInput(state.isGameOver, state.hasWon) {
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            dragStart = offset
+                            swipeFiredThisDrag = false
+                        },
+                        onDragEnd   = { swipeFiredThisDrag = false },
+                        onDragCancel = { swipeFiredThisDrag = false },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            if (state.isGameOver) return@detectDragGestures
+                            if (state.hasWon)     return@detectDragGestures
+                            if (swipeFiredThisDrag) return@detectDragGestures
 
-                        if (abs(delta.x) > threshold || abs(delta.y) > threshold) {
-                            val dir = if (abs(delta.x) > abs(delta.y)) {
-                                if (delta.x > 0) Direction.RIGHT else Direction.LEFT
-                            } else {
-                                if (delta.y > 0) Direction.DOWN else Direction.UP
+                            val delta = change.position - dragStart
+                            if (abs(delta.x) > 36f || abs(delta.y) > 36f) {
+                                val dir = if (abs(delta.x) > abs(delta.y)) {
+                                    if (delta.x > 0) Direction.RIGHT else Direction.LEFT
+                                } else {
+                                    if (delta.y > 0) Direction.DOWN else Direction.UP
+                                }
+                                vm.onSwipe(dir)
+                                swipeFiredThisDrag = true
                             }
-                            vm.onSwipe(dir)
-                            swipeFiredThisDrag = true
                         }
-                    }
-                )
+                    )
+                }
+        ) {
+            if (maxWidth > maxHeight) {
+                LandscapeLayout(vm, state.score, state.bestScore, state.isGameOver) { size ->
+                    GameBoardWithOverlay(state.board, size, state.isGameOver)
+                }
+            } else {
+                PortraitLayout(vm, state.score, state.bestScore, state.isGameOver) { size ->
+                    GameBoardWithOverlay(state.board, size, state.isGameOver)
+                }
             }
-    ) {
-        val isLandscape = maxWidth > maxHeight
+        }
 
-        if (isLandscape) {
-            LandscapeLayout(vm, state.score, state.bestScore, state.isGameOver) { boardSize ->
-                GameBoardWithOverlay(
-                    board = state.board,
-                    boardSize = boardSize,
-                    isGameOver = state.isGameOver
-                )
-            }
-        } else {
-            PortraitLayout(vm, state.score, state.bestScore, state.isGameOver) { boardSize ->
-                GameBoardWithOverlay(
-                    board = state.board,
-                    boardSize = boardSize,
-                    isGameOver = state.isGameOver
-                )
-            }
+        // ── Win overlay layer — renders on top when hasWon ────────────────────
+        if (state.hasWon) {
+            WinOverlay(
+                score        = state.score,
+                onKeepPlaying = { vm.onKeepPlaying() },
+                onNewGame    = { vm.onNewGame() }
+            )
         }
     }
 }
 
-// ── Board with game-over dim overlay ──────────────────────────────────────────
+// ── Board + game-over dim ─────────────────────────────────────────────────────
 
 @Composable
 fun GameBoardWithOverlay(
@@ -102,21 +104,21 @@ fun GameBoardWithOverlay(
         GameBoard(
             board = board,
             boardSize = boardSize,
-            modifier = if (isGameOver) Modifier.alpha(0.4f) else Modifier
+            modifier = if (isGameOver) Modifier.alpha(0.45f) else Modifier
         )
         if (isGameOver) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Game Over",
+                    "Game Over",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF776E65)
                 )
                 Text(
-                    text = "Tap NEW GAME to play again",
+                    "Tap NEW GAME to play again",
                     fontSize = 13.sp,
                     color = Color(0xFF776E65)
                 )
@@ -125,7 +127,7 @@ fun GameBoardWithOverlay(
     }
 }
 
-// ── Portrait ───────────────────────────────────────────────────────────────────
+// ── Portrait ──────────────────────────────────────────────────────────────────
 
 @Composable
 fun BoxWithConstraintsScope.PortraitLayout(
@@ -151,49 +153,32 @@ fun BoxWithConstraintsScope.PortraitLayout(
             fontWeight = FontWeight.ExtraBold,
             color = colors.title,
             textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 52.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 52.dp)
         )
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            ScorePill(label = "SCORE", value = score, modifier = Modifier.weight(1f))
-            ScorePill(label = "BEST", value = bestScore, modifier = Modifier.weight(1f))
+            ScorePill("SCORE", score, Modifier.weight(1f))
+            ScorePill("BEST",  bestScore, Modifier.weight(1f))
         }
 
         board(boardSize)
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 44.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            PillButton(
-                text = "THE END",
-                filled = false,
-                enabled = !isGameOver,
-                onClick = { vm.onTheEnd() }
-            )
-            PillButton(
-                text = "SETTINGS",
-                filled = false,
-                onClick = { /* TODO */ }
-            )
-            PillButton(
-                text = "NEW GAME",
-                filled = true,
-                onClick = { vm.onNewGame() }
-            )
+            PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
+            PillButton("SETTINGS", filled = false) { /* TODO */ }
+            PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
         }
     }
 }
 
-// ── Landscape ──────────────────────────────────────────────────────────────────
+// ── Landscape ─────────────────────────────────────────────────────────────────
 
 @Composable
 fun BoxWithConstraintsScope.LandscapeLayout(
@@ -207,67 +192,43 @@ fun BoxWithConstraintsScope.LandscapeLayout(
     val boardSize = (maxHeight - 32.dp).coerceAtMost(maxWidth * 0.5f)
 
     Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         board(boardSize)
 
         Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .weight(1f),
+            modifier = Modifier.fillMaxHeight().weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "2048",
-                fontSize = 46.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = colors.title,
-                textAlign = TextAlign.Center,
+                "2048", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold,
+                color = colors.title, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
-
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                ScorePill(label = "SCORE", value = score, modifier = Modifier.weight(1f))
-                ScorePill(label = "BEST", value = bestScore, modifier = Modifier.weight(1f))
+                ScorePill("SCORE", score, Modifier.weight(1f))
+                ScorePill("BEST",  bestScore, Modifier.weight(1f))
             }
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             ) {
-                PillButton(
-                    text = "THE END",
-                    filled = false,
-                    enabled = !isGameOver,
-                    onClick = { vm.onTheEnd() }
-                )
-                PillButton(
-                    text = "SETTINGS",
-                    filled = false,
-                    onClick = { /* TODO */ }
-                )
-                PillButton(
-                    text = "NEW GAME",
-                    filled = true,
-                    onClick = { vm.onNewGame() }
-                )
+                PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
+                PillButton("SETTINGS", filled = false) { /* TODO */ }
+                PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
             }
         }
     }
 }
 
-// ── Score pill ─────────────────────────────────────────────────────────────────
+// ── Score pill ────────────────────────────────────────────────────────────────
 
 @Composable
 fun ScorePill(label: String, value: Int, modifier: Modifier = Modifier) {
@@ -278,55 +239,39 @@ fun ScorePill(label: String, value: Int, modifier: Modifier = Modifier) {
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = label,
-            color = colors.scoreLabel,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.sp
-        )
-        Text(
-            text = value.toString(),
-            color = colors.scoreText,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
+        Text(label, color = colors.scoreLabel, fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+        Text(value.toString(), color = colors.scoreText, fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold)
     }
 }
 
-// ── Pill button ────────────────────────────────────────────────────────────────
+// ── Pill button ───────────────────────────────────────────────────────────────
 
 @Composable
 fun PillButton(
     text: String,
     filled: Boolean,
-    onClick: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
-    val shape = RoundedCornerShape(50)
-    val alpha = if (enabled) 1f else 0.38f
-
+    val shape  = RoundedCornerShape(50)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .width(200.dp)
             .height(48.dp)
-            .alpha(alpha)
+            .alpha(if (enabled) 1f else 0.38f)
             .then(
-                if (filled)
-                    Modifier.background(colors.buttonFilled, shape)
-                else
-                    Modifier
-                        .background(Color.Transparent, shape)
-                        .border(1.5.dp, colors.buttonOutline, shape)
+                if (filled) Modifier.background(colors.buttonFilled, shape)
+                else Modifier.background(Color.Transparent, shape)
+                    .border(1.5.dp, colors.buttonOutline, shape)
             )
             .clickable(enabled = enabled, onClick = onClick)
     ) {
         Text(
-            text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
+            text = text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp,
             color = if (filled) colors.buttonFilledText else colors.scoreText
         )

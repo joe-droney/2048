@@ -1,6 +1,7 @@
 package com.jdroney2.a2048.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdroney2.a2048.logic.GameEngine
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val TAG = "GameViewModel"
     private val repository = GameRepository(application)
 
     private val _gameState = MutableStateFlow(
@@ -29,14 +31,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onSwipe(direction: Direction) {
         val current = _gameState.value
+        // Only hard-block on gameOver — win overlay handles its own input blocking
         if (current.isGameOver) return
-        if (current.hasWon && !current.keepPlaying) return
 
-        val newState = GameEngine.applyMove(current, direction) ?: return  // no-op move
+        val newState = GameEngine.applyMove(current, direction) ?: return
 
         undoStack.addLast(current)
         if (undoStack.size > MAX_UNDO) undoStack.removeFirst()
 
+        Log.d(TAG, "onSwipe hasWon=${newState.hasWon} isGameOver=${newState.isGameOver}")
         updateState(newState)
     }
 
@@ -49,17 +52,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun canUndo(): Boolean = undoStack.isNotEmpty()
 
-    // ── New Game — resets board + score immediately, keeps best score ──────────
+    // ── New Game ──────────────────────────────────────────────────────────────
 
     fun onNewGame() {
         undoStack.clear()
-        val bestScore = _gameState.value.bestScore
-        // Update StateFlow synchronously on main thread → UI redraws this frame
-        _gameState.value = GameEngine.newGame(bestScore = bestScore)
-        // Persist off main thread
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.clearGameState()
-        }
+        val best = _gameState.value.bestScore
+        _gameState.value = GameEngine.newGame(bestScore = best)
+        viewModelScope.launch(Dispatchers.IO) { repository.clearGameState() }
     }
 
     // ── Keep playing after win ────────────────────────────────────────────────
@@ -67,17 +66,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onKeepPlaying() {
         updateState(_gameState.value.copy(hasWon = false, keepPlaying = true))
     }
-    /** DEV: inject a board one move away from winning. */
+
+    // ── Dev: inject pre-win board ─────────────────────────────────────────────
+
     fun onTheEnd() {
+        undoStack.clear()
         val injected = GameEngine.injectPreWinState(_gameState.value)
+        Log.d(TAG, "onTheEnd injected board, hasWon=${injected.hasWon}")
         updateState(injected)
     }
+
     // ── Internal ──────────────────────────────────────────────────────────────
 
     private fun updateState(state: GameState) {
-        _gameState.value = state          // synchronous — UI updates this frame
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.saveGameState(state)
-        }
+        _gameState.value = state
+        viewModelScope.launch(Dispatchers.IO) { repository.saveGameState(state) }
     }
 }
