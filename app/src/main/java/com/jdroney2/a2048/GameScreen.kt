@@ -157,7 +157,7 @@ fun BoxWithConstraintsScope.PortraitLayout(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "2048",
+            text = formatNumber(2048),
             fontSize = 72.sp,
             fontWeight = FontWeight.ExtraBold,
             color = colors.title,
@@ -214,7 +214,7 @@ fun BoxWithConstraintsScope.LandscapeLayout(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                "2048", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold,
+                formatNumber(2048), fontSize = 46.sp, fontWeight = FontWeight.ExtraBold,
                 color = colors.title, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -251,8 +251,11 @@ fun ScorePill(label: String, value: Int, modifier: Modifier = Modifier) {
     ) {
         Text(label, color = colors.scoreLabel, fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-        Text(value.toString(), color = colors.scoreText, fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold)
+        Text(
+            text = formatNumber(value),
+            color = colors.scoreText, fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
     }
 }
 

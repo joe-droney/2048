@@ -8,15 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jdroney2.a2048.model.Board
 import com.jdroney2.a2048.ui.theme.*
-import java.util.Locale
 
 @Composable
 fun GameBoard(board: Board, boardSize: Dp, modifier: Modifier = Modifier) {
@@ -65,9 +62,6 @@ fun GameBoard(board: Board, boardSize: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun TileCell(value: Int, size: Dp) {
-    val layoutDirection = LocalLayoutDirection.current
-    val locale = if (layoutDirection == LayoutDirection.Rtl) Locale("ar") else Locale.getDefault()
-    
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -82,7 +76,7 @@ fun TileCell(value: Int, size: Dp) {
             else          -> 14.sp
         }
         Text(
-            text = String.format(locale, "%d", value),
+            text = formatNumber(value),
             color = tileTextColor(value),
             fontSize = fontSize,
             fontWeight = FontWeight.ExtraBold
