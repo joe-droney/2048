@@ -13,10 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jdroney2.a2048.R
 import com.jdroney2.a2048.ui.theme.LocalAppColors
 import com.jdroney2.a2048.viewmodel.SettingsViewModel
 import com.jdroney2.a2048.viewmodel.ThemeMode
@@ -48,7 +50,7 @@ fun SettingsOverlay(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                "SETTINGS",
+                stringResource(R.string.settings_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = colors.scoreText
@@ -57,29 +59,29 @@ fun SettingsOverlay(
             HorizontalDivider(color = colors.scoreBox.copy(alpha = 0.5f))
 
             // Theme Selection
-            SettingSection("Theme")
+            SettingSection(stringResource(R.string.theme_section))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ThemeOption("System", ThemeMode.SYSTEM, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
-                ThemeOption("Light", ThemeMode.LIGHT, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
-                ThemeOption("Dark", ThemeMode.DARK, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
+                ThemeOption(stringResource(R.string.theme_system), ThemeMode.SYSTEM, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
+                ThemeOption(stringResource(R.string.theme_light), ThemeMode.LIGHT, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
+                ThemeOption(stringResource(R.string.theme_dark), ThemeMode.DARK, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
             }
 
             // Language Selection
-            SettingSection("Language")
+            SettingSection(stringResource(R.string.language_section))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                LanguageOption("English", "en", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
-                LanguageOption("Español", "es", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
+                LanguageOption(stringResource(R.string.language_english), "en", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
+                LanguageOption(stringResource(R.string.language_arabic), "ar", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
             }
 
             Spacer(Modifier.height(8.dp))
 
-            PillButton("CLOSE", filled = true, onClick = onDismiss)
+            PillButton(stringResource(R.string.close_button), filled = true, onClick = onDismiss)
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -101,7 +102,7 @@ fun WinOverlay(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "You Win!",
+                        text = stringResource(R.string.you_win_title),
                         fontSize = 44.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
@@ -109,7 +110,7 @@ fun WinOverlay(
                     )
 
                     Text(
-                        text = "Score: $score",
+                        text = stringResource(R.string.score_display, score),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White.copy(alpha = 0.88f)
@@ -118,8 +119,8 @@ fun WinOverlay(
                     Spacer(Modifier.height(8.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        WinButton("KEEP PLAYING", filled = false, width = 180, onClick = onKeepPlaying)
-                        WinButton("NEW GAME",     filled = true,  width = 180, onClick = onNewGame)
+                        WinButton(stringResource(R.string.keep_playing_button), filled = false, width = 180, onClick = onKeepPlaying)
+                        WinButton(stringResource(R.string.new_game_button),     filled = true,  width = 180, onClick = onNewGame)
                     }
                 }
             }
@@ -147,7 +148,7 @@ fun WinOverlay(
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = "You Win!",
+                    text = stringResource(R.string.you_win_title),
                     fontSize = 54.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
@@ -156,7 +157,7 @@ fun WinOverlay(
                 )
 
                 Text(
-                    text = "Score: $score",
+                    text = stringResource(R.string.score_display, score),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White.copy(alpha = 0.88f),
@@ -165,8 +166,8 @@ fun WinOverlay(
 
                 Spacer(Modifier.height(12.dp))
 
-                WinButton("KEEP PLAYING", filled = false, onClick = onKeepPlaying)
-                WinButton("NEW GAME",     filled = true,  onClick = onNewGame)
+                WinButton(stringResource(R.string.keep_playing_button), filled = false, onClick = onKeepPlaying)
+                WinButton(stringResource(R.string.new_game_button),     filled = true,  onClick = onNewGame)
             }
         }
     }

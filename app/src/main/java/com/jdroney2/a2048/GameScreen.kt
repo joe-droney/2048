@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jdroney2.a2048.R
 import com.jdroney2.a2048.model.Direction
 import com.jdroney2.a2048.ui.theme.LocalAppColors
 import com.jdroney2.a2048.viewmodel.GameViewModel
@@ -118,13 +120,13 @@ fun GameBoardWithOverlay(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Game Over",
+                    stringResource(R.string.game_over_title),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF776E65)
                 )
                 Text(
-                    "Tap NEW GAME to play again",
+                    stringResource(R.string.game_over_subtitle),
                     fontSize = 13.sp,
                     color = Color(0xFF776E65)
                 )
@@ -167,8 +169,8 @@ fun BoxWithConstraintsScope.PortraitLayout(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            ScorePill("SCORE", score, Modifier.weight(1f))
-            ScorePill("BEST",  bestScore, Modifier.weight(1f))
+            ScorePill(stringResource(R.string.score_label), score, Modifier.weight(1f))
+            ScorePill(stringResource(R.string.best_score_label),  bestScore, Modifier.weight(1f))
         }
 
         board(boardSize)
@@ -178,9 +180,9 @@ fun BoxWithConstraintsScope.PortraitLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
-            PillButton("SETTINGS", filled = false, onClick = onSettingsClick)
-            PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
+            PillButton(stringResource(R.string.the_end_button),  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
+            PillButton(stringResource(R.string.settings_button), filled = false, onClick = onSettingsClick)
+            PillButton(stringResource(R.string.new_game_button), filled = true)  { vm.onNewGame() }
         }
     }
 }
@@ -220,17 +222,17 @@ fun BoxWithConstraintsScope.LandscapeLayout(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                ScorePill("SCORE", score, Modifier.weight(1f))
-                ScorePill("BEST",  bestScore, Modifier.weight(1f))
+                ScorePill(stringResource(R.string.score_label), score, Modifier.weight(1f))
+                ScorePill(stringResource(R.string.best_score_label),  bestScore, Modifier.weight(1f))
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             ) {
-                PillButton("THE END",  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
-                PillButton("SETTINGS", filled = false, onClick = onSettingsClick)
-                PillButton("NEW GAME", filled = true)  { vm.onNewGame() }
+                PillButton(stringResource(R.string.the_end_button),  filled = false, enabled = !isGameOver) { vm.onTheEnd() }
+                PillButton(stringResource(R.string.settings_button), filled = false, onClick = onSettingsClick)
+                PillButton(stringResource(R.string.new_game_button), filled = true)  { vm.onNewGame() }
             }
         }
     }

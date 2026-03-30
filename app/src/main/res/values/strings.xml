@@ -1,3 +1,23 @@
 <resources>
     <string name="app_name">2048</string>
+    <string name="score_label">SCORE</string>
+    <string name="best_score_label">BEST</string>
+    <string name="the_end_button">THE END</string>
+    <string name="settings_button">SETTINGS</string>
+    <string name="new_game_button">NEW GAME</string>
+    <string name="game_over_title">Game Over</string>
+    <string name="game_over_subtitle">Tap NEW GAME to play again</string>
+    <string name="you_win_title">You Win!</string>
+    <string name="score_display">Score: %1$d</string>
+    <string name="keep_playing_button">KEEP PLAYING</string>
+    <string name="settings_title">SETTINGS</string>
+    <string name="theme_section">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language_section">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_arabic">العربية</string>
+    <string name="close_button">CLOSE</string>
 </resources>

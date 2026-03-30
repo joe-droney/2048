@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">٢٠٤٨</string>
+    <string name="score_label">النتيجة</string>
+    <string name="best_score_label">الأفضل</string>
+    <string name="the_end_button">النهاية</string>
+    <string name="settings_button">الإعدادات</string>
+    <string name="new_game_button">لعبة جديدة</string>
+    <string name="game_over_title">انتهت اللعبة</string>
+    <string name="game_over_subtitle">انقر فوق "لعبة جديدة" للعب مرة أخرى</string>
+    <string name="you_win_title">لقد فزت!</string>
+    <string name="score_display">النتيجة: %1$d</string>
+    <string name="keep_playing_button">استمر في اللعب</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="theme_section">المظهر</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="language_section">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_arabic">العربية</string>
+    <string name="close_button">إغلاق</string>
+</resources>
