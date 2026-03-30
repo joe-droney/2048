@@ -3,17 +3,19 @@ package com.jdroney2.a2048.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,126 +30,161 @@ fun SettingsOverlay(
     onDismiss: () -> Unit,
     settingsVm: SettingsViewModel = viewModel()
 ) {
-    val colors = LocalAppColors.current
     val currentTheme by settingsVm.themeMode.collectAsState()
     val currentLocale by settingsVm.currentLocale.collectAsState()
+    val appColors = LocalAppColors.current
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
-            .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center
+    // Background color matching the screenshot
+    val backgroundColor = if (appColors.isDark) Color(0xFF1C1B1F) else Color(0xFFF7F2FA)
+    val textColor = if (appColors.isDark) Color.White else Color.Black
+    val secondaryTextColor = if (appColors.isDark) Color(0xFFCCC2DC) else Color(0xFF49454F)
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = backgroundColor
     ) {
-        Column(
-            modifier = Modifier
-                .width(300.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.surface)
-                .clickable(enabled = false) { }
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                stringResource(R.string.settings_title),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = colors.scoreText
-            )
-
-            HorizontalDivider(color = colors.scoreBox.copy(alpha = 0.5f))
-
-            // Theme Selection
-            SettingSection(stringResource(R.string.theme_section))
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top Bar
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, start = 8.dp, end = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                ThemeOption(stringResource(R.string.theme_system), ThemeMode.SYSTEM, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
-                ThemeOption(stringResource(R.string.theme_light), ThemeMode.LIGHT, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
-                ThemeOption(stringResource(R.string.theme_dark), ThemeMode.DARK, currentTheme, Modifier.weight(1f)) { settingsVm.setThemeMode(it) }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = textColor
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    fontSize = 22.sp,
+                    color = textColor
+                )
             }
 
-            // Language Selection
-            SettingSection(stringResource(R.string.language_section))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
             ) {
-                LanguageOption(stringResource(R.string.language_english), "en", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
-                LanguageOption(stringResource(R.string.language_arabic), "ar", currentLocale, Modifier.weight(1f)) { settingsVm.setLocale(it) }
+                Spacer(Modifier.height(16.dp))
+
+                // Theme Section
+                Text(
+                    text = stringResource(R.string.theme_section),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = secondaryTextColor,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                Column(Modifier.selectableGroup()) {
+                    SettingsRadioButtonRow(
+                        label = stringResource(R.string.theme_system),
+                        selected = currentTheme == ThemeMode.SYSTEM,
+                        textColor = textColor,
+                        onClick = { settingsVm.setThemeMode(ThemeMode.SYSTEM) }
+                    )
+                    SettingsRadioButtonRow(
+                        label = stringResource(R.string.theme_light),
+                        selected = currentTheme == ThemeMode.LIGHT,
+                        textColor = textColor,
+                        onClick = { settingsVm.setThemeMode(ThemeMode.LIGHT) }
+                    )
+                    SettingsRadioButtonRow(
+                        label = stringResource(R.string.theme_dark),
+                        selected = currentTheme == ThemeMode.DARK,
+                        textColor = textColor,
+                        onClick = { settingsVm.setThemeMode(ThemeMode.DARK) }
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = secondaryTextColor.copy(alpha = 0.5f), thickness = 0.5.dp)
+                Spacer(Modifier.height(16.dp))
+
+                // Language Section
+                Text(
+                    text = "Language (Dev Facility)",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = secondaryTextColor,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                Column(Modifier.selectableGroup()) {
+                    SettingsRadioButtonRow(
+                        label = "English",
+                        selected = currentLocale == "en",
+                        textColor = textColor,
+                        onClick = { settingsVm.setLocale("en") }
+                    )
+                    SettingsRadioButtonRow(
+                        label = "Arabic (العربية)",
+                        selected = currentLocale == "ar",
+                        textColor = textColor,
+                        onClick = { settingsVm.setLocale("ar") }
+                    )
+                }
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            PillButton(stringResource(R.string.close_button), filled = true, onClick = onDismiss)
         }
     }
 }
 
 @Composable
-private fun SettingSection(title: String) {
-    val colors = LocalAppColors.current
-    Text(
-        title,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        color = colors.scoreLabel,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Composable
-private fun ThemeOption(
+fun SettingsRadioButtonRow(
     label: String,
-    mode: ThemeMode,
-    current: ThemeMode,
-    modifier: Modifier = Modifier,
-    onClick: (ThemeMode) -> Unit
+    selected: Boolean,
+    textColor: Color,
+    onClick: () -> Unit
 ) {
-    val colors = LocalAppColors.current
-    val isSelected = mode == current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) colors.buttonFilled else colors.scoreBox)
-            .clickable { onClick(mode) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isSelected) colors.buttonFilledText else colors.scoreText
-        )
-    }
-}
-
-@Composable
-private fun LanguageOption(
-    label: String,
-    code: String,
-    current: String,
-    modifier: Modifier = Modifier,
-    onClick: (String) -> Unit
-) {
-    val colors = LocalAppColors.current
-    val isSelected = code == current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) colors.buttonFilled else colors.scoreBox)
-            .clickable { onClick(code) }
-    ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isSelected) colors.buttonFilledText else colors.scoreText
-        )
+        if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Text(
+                text = label,
+                fontSize = 16.sp,
+                color = textColor,
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Start
+            )
+            Spacer(Modifier.width(16.dp))
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = textColor,
+                    unselectedColor = textColor
+                )
+            )
+        } else {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = textColor,
+                    unselectedColor = textColor
+                )
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = label,
+                fontSize = 16.sp,
+                color = textColor
+            )
+        }
     }
 }
